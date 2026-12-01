@@ -269,10 +269,11 @@ if(p.vy<120&&Math.abs(handY-top)<34){p.grab=b;p.hold=HOLD;p.y=top-12;p.vy=0;stat
 }
 }
 // Land on solid floating platforms or still-intact bridge planks from above.
+if(rainbow)for(const b of platforms){if(b.cloud&&b.moving)b.x=b.home+Math.sin(now*1.6+b.home)*22;if(b.cloud&&b.touched!==undefined&&now-b.touched>3)delete b.touched;}
 for(const platform of [...platforms,...bridgePlanks.filter(plank=>plank.triggerAt===null||now-plank.triggerAt<(gameMode==="hardcore"?.26:.4))]){
-if(rainbow&&platform.cloud&&Math.sin(now*1.5+platform.x*.01)>.92)continue;
+if(rainbow&&platform.cloud&&platform.touched!==undefined&&now-platform.touched>.65)continue;
 if(p.vy>=0&&oldY+p.h<=platform.y+6&&p.y+p.h>=platform.y&&p.x+p.w>platform.x&&p.x<platform.x+platform.w){
-p.y=platform.y-p.h;p.vy=0;p.grounded=true;
+p.y=platform.y-p.h;p.vy=0;p.grounded=true;if(rainbow&&platform.vanish&&platform.touched===undefined)platform.touched=now;
 // The first touched plank starts a staggered collapse wave toward the right.
 if(bridgePlanks.includes(platform)&&platform.triggerAt===null){
 const first=bridgePlanks.indexOf(platform);
@@ -376,8 +377,9 @@ if(hardcore){
  }
 }
 ctx.globalAlpha=1;
-if(rainbow){for(let i=0;i<7;i++){ctx.strokeStyle=rainbowColors[i];ctx.lineWidth=7;ctx.beginPath();ctx.arc(W*.65,H*.8,Math.max(20,H*.55-i*8),Math.PI,2*Math.PI);ctx.stroke();}ctx.fillStyle="#fff";ctx.font="bold 13px sans-serif";ctx.fillText("WORLD 2 • CRYSTAL CAVE V5",12,65);ctx.fillText(p.x<1500?"1. CRYSTAL CAVE":p.x<3000?"2. CLOUD KINGDOM":p.x<4300?"3. GRAVITY ZONE":p.x<5500?"4. RAINBOW STORM":p.x<lava.start?"5. PRISM WORM":"6. RAINBOW WATERFALL",12,85);}
+if(rainbow){for(let i=0;i<7;i++){ctx.strokeStyle=rainbowColors[i];ctx.lineWidth=7;ctx.beginPath();ctx.arc(W*.65,H*.8,Math.max(20,H*.55-i*8),Math.PI,2*Math.PI);ctx.stroke();}ctx.fillStyle="#fff";ctx.font="bold 13px sans-serif";ctx.fillText("WORLD 2 • CLOUD KINGDOM V6",12,65);ctx.fillText(p.x<1500?"1. CRYSTAL CAVE":p.x<3000?"2. CLOUD KINGDOM":p.x<4300?"3. GRAVITY ZONE":p.x<5500?"4. RAINBOW STORM":p.x<lava.start?"5. PRISM WORM":"6. RAINBOW WATERFALL",12,85);}
 ctx.save();ctx.translate(-camera,cameraY);
+if(rainbow&&p.x>=1500&&p.x<3000){ctx.fillStyle="#80c8f5";ctx.fillRect(camera,-H-cameraY,W,H+ground+cameraY);for(let i=0;i<9;i++){let x=1450+i*220,y=ground-190-(i%3)*65;ctx.fillStyle="#b9a6e8";ctx.beginPath();ctx.moveTo(x-65,y);ctx.lineTo(x+65,y);ctx.lineTo(x+15,y+90);ctx.lineTo(x-25,y+65);ctx.closePath();ctx.fill();ctx.fillStyle="#fff4fc";ctx.beginPath();ctx.ellipse(x,y,75,19,0,0,Math.PI*2);ctx.fill();if(i%2===0){ctx.fillStyle="#f8e5ff";for(let k=0;k<3;k++){let xx=x-35+k*30,hh=45+(k===1?35:0);ctx.fillRect(xx,y-hh,23,hh);ctx.fillStyle="#8b75d8";ctx.beginPath();ctx.moveTo(xx-4,y-hh);ctx.lineTo(xx+11,y-hh-24);ctx.lineTo(xx+27,y-hh);ctx.fill();ctx.fillStyle="#f8e5ff";}}}}
 if(rainbow&&p.x<1500){ctx.fillStyle="#17142f";ctx.fillRect(0,-H,1500,ground+H);for(let i=0;i<19;i++){let x=i*85;ctx.fillStyle="#392951";ctx.beginPath();ctx.moveTo(x,-H);ctx.lineTo(x+85,-H);ctx.lineTo(x+65,ground-310-(i%3)*35);ctx.lineTo(x+25,ground-350);ctx.closePath();ctx.fill();}for(let i=0;i<24;i++){let x=i*65+15,y=ground-15-(i%4)*12;ctx.save();ctx.translate(x,y);ctx.fillStyle=rainbowColors[i%7];ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=16;ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(-9,-40-(i%3)*16);ctx.lineTo(4,-62-(i%3)*16);ctx.lineTo(17,-30);ctx.lineTo(12,0);ctx.closePath();ctx.fill();ctx.restore();}}
 ctx.fillStyle=rainbow?'#553579':hardcore?'#742322':'#345969';ctx.fillRect(0,ground,world,H-ground);
 if(p.x>boss.x-750){
@@ -423,7 +425,7 @@ ctx.restore();
 for(const b of blocks){const y=ground-b.h;ctx.fillStyle=rainbow?rainbowColors[Math.floor(b.x/100)%7]:'#3f6581';ctx.fillRect(b.x,y,b.w,b.h);ctx.fillStyle=rainbow?'#ffffff':'#91d6cf';ctx.fillRect(b.x,y,b.w,9);ctx.fillStyle='#233f58';for(let a=b.x+14;a<b.x+b.w-5;a+=30)ctx.fillRect(a,y+23,14,5)}
 // Draw suspended platforms and the finish bridge.
 for(const platform of platforms){
-if(rainbow&&platform.cloud){if(Math.sin(now*1.5+platform.x*.01)>.92)continue;ctx.fillStyle='#f9efff';for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(platform.x+15+i*25,platform.y+8,20,12,0,0,Math.PI*2);ctx.fill();}continue;}
+if(rainbow&&platform.cloud){if(platform.touched!==undefined&&now-platform.touched>.65)continue;ctx.save();if(platform.touched!==undefined)ctx.globalAlpha=.5+.5*Math.sin(now*25)**2;ctx.fillStyle=platform.vanish?'#ffd9f5':platform.moving?'#b9f5ff':'#f9efff';for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(platform.x+15+i*25,platform.y+8,20,12,0,0,Math.PI*2);ctx.fill();}ctx.restore();continue;}
 ctx.fillStyle='#577899';ctx.fillRect(platform.x,platform.y,platform.w,16);
 ctx.fillStyle='#a4f5de';ctx.fillRect(platform.x,platform.y,platform.w,6);
 ctx.fillStyle='#2a425c';for(let px=platform.x+13;px<platform.x+platform.w-8;px+=25)ctx.fillRect(px,platform.y+10,12,4);
@@ -562,7 +564,7 @@ const rainbowColors=["#ff455d","#ff9d38","#ffe15a","#45e68a","#35caff","#8866ff"
 const rainbowPlatforms=Array.from({length:12},(_,i)=>({x:220+i*210,y:65+(i%3)*35,w:135,cloud:i>=7&&i<=9}));const rainbowGaps=[[720,830],[1150,1270],[1750,1870],[2190,2310]];const rainbowSpikes=[460,980,1450,2000,2470];let bridgeAt=0;function rainbowFail(){if(gameMode==="hardcore"&&!(hasPower("life")&&!lifeUsed)){active=false;showPauseButton(false);document.getElementById("title").textContent="GAME OVER";document.getElementById("mainMenu").classList.add("hidden");document.getElementById("gameOverMenu").classList.remove("hidden");overlay.classList.remove("hidden");}else{if(gameMode==="hardcore")lifeUsed=true;rp.x=rp.x>2600?2600:rp.x>1900?1900:rp.x>1300?1300:50;rp.y=ground-54;rp.v=0;rp.grounded=true;bridgeAt=0;}}
 document.getElementById("rainbowMenu").classList.remove("hidden");
 function rainbowStart(){startGame();rainbow=true;rainbowLayout();document.body.classList.add("rainbow-theme");rp={x:50,y:ground-54,v:0,grounded:true};rhp=3;bridgeAt=0;rt=0;ri=0;hitTime=0;shotTime=0;shots=[];prevJump=false;rocketStart=0;status.textContent="WORLD 2 — RAINBOW LAND";}
-function rainbowLayout(){blocks=[{x:350,w:90,h:60},{x:850,w:100,h:100},{x:1250,w:100,h:65},{x:2950,w:100,h:80},{x:5450,w:110,h:55}];towers=[];portals=[{x:3400,y:ground-100,w:45,h:100,kind:'grow'},{x:3800,y:ground-100,w:45,h:100,kind:'restore'}];hazards=[{x:560,w:34,h:40,base:ground-100,amp:90,speed:2.1,phase:0},{x:1050,w:35,h:40,base:ground-100,amp:90,speed:2.5,phase:2},{x:4680,w:24,h:90,base:ground-100,amp:100,speed:2,phase:1},{x:5050,w:24,h:90,base:ground-100,amp:100,speed:2.6,phase:2}];platforms=Array.from({length:10},(_,i)=>({x:1550+i*125,w:110,y:ground-55-(i%3)*20,cloud:true}));platforms.push({x:4400,w:130,y:ground-65},{x:5030,w:130,y:ground-65});bridgePlanks=[];spikes=[{x:1580,w:1120,y:ground-22,h:22}];boss.limit=3;boss.prismHP=3;boss.h=75;boss.cooldown=1.5;}
+function rainbowLayout(){blocks=[{x:350,w:90,h:60},{x:850,w:100,h:100},{x:1250,w:100,h:65},{x:2950,w:100,h:80},{x:5450,w:110,h:55}];towers=[];portals=[{x:3400,y:ground-100,w:45,h:100,kind:'grow'},{x:3800,y:ground-100,w:45,h:100,kind:'restore'}];hazards=[{x:560,w:34,h:40,base:ground-100,amp:90,speed:2.1,phase:0},{x:1050,w:35,h:40,base:ground-100,amp:90,speed:2.5,phase:2},{x:4680,w:24,h:90,base:ground-100,amp:100,speed:2,phase:1},{x:5050,w:24,h:90,base:ground-100,amp:100,speed:2.6,phase:2}];platforms=Array.from({length:10},(_,i)=>({x:1550+i*125,w:110,y:ground-55-(i%3)*20,cloud:true,home:1550+i*125,vanish:i%3===1,moving:i%3===2}));platforms.push({x:4400,w:130,y:ground-65},{x:5030,w:130,y:ground-65});bridgePlanks=[];spikes=[{x:1580,w:1120,y:ground-22,h:22}];boss.limit=3;boss.prismHP=3;boss.h=75;boss.cooldown=1.5;}
 function launchRainbow(){closePause();clearInput();active=false;overlay.classList.add("hidden");rocketStart=performance.now();document.getElementById("rocketSkip").classList.remove("hidden");}
 document.getElementById("rainbowGo").onclick=launchRainbow;document.getElementById("rainbowMenu").onclick=launchRainbow;
 document.getElementById("rocketSkip").onclick=()=>{document.getElementById("rocketSkip").classList.add("hidden");rainbowStart();};
