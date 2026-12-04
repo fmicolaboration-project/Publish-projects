@@ -151,12 +151,23 @@ renderShop();
 document.getElementById('settingsBtn').onclick=()=>{document.getElementById('settingsPanel').classList.remove('hidden');document.getElementById('settingsPanel').scrollTop=0;document.getElementById('helpPanel').classList.add('hidden')};
 document.getElementById('helpBtn').onclick=()=>{document.getElementById('helpPanel').classList.toggle('hidden');document.getElementById('settingsPanel').classList.add('hidden')};
 document.getElementById('motionToggle').onchange=e=>{document.querySelectorAll('.menu-scene .menu-limbs,.menu-scene .menu-ground').forEach(el=>el.style.animationPlayState=e.target.checked?'running':'paused')};
-function fail(){sound("death");if(hasPower("shield")&&now<immuneUntil&&p.y+p.h<ground+22)return;if((hasPower("shield")&&!shieldUsed)||(hasPower("life")&&!lifeUsed)){if(hasPower("shield")&&!shieldUsed)shieldUsed=true;else lifeUsed=true;protectionUsed=true;immuneUntil=now+2;p.x=checkpoint;p.y=ground-p.h;p.vx=p.vy=0;p.grab=p.climb=null;p.grounded=true;status.textContent=hasPower("shield")?"SHIELD USED!":"SECOND LIFE!";return;}if(gameMode==="hardcore"){active=false;clearInput();showPauseButton(false);document.getElementById("title").textContent="GAME OVER";document.getElementById("mainMenu").classList.add("hidden");document.getElementById("endMenu").classList.add("hidden");document.getElementById("gameOverMenu").classList.remove("hidden");overlay.classList.remove("hidden");return;}if(chase){chase.active=false;chase.done=false;chase.started=false;lava.x=lava.start-lava.w;lava.moving=false;}if(boss){boss.fireballs=[];boss.beam=null;boss.cooldown=1.2;}for(const plank of bridgePlanks)plank.triggerAt=null;p.w=23;p.h=54;p.portalStage=0;p.x=checkpoint;p.y=ground-p.h;p.vx=p.vy=0;p.grounded=true;p.grab=null;p.climb=null;p.wallDir=0;p.wallJumps=0;p.wallLock=0;p.wallGrace=0;status.textContent='JATUH! COBA LAGI';}
+function fail(){sound("death");if(hasPower("shield")&&now<immuneUntil&&p.y+p.h<ground+22)return;if((hasPower("shield")&&!shieldUsed)||(hasPower("life")&&!lifeUsed)){if(hasPower("shield")&&!shieldUsed)shieldUsed=true;else lifeUsed=true;protectionUsed=true;immuneUntil=now+2;p.x=checkpoint;p.y=ground-p.h;p.vx=p.vy=0;p.grab=p.climb=null;p.grounded=true;status.textContent=hasPower("shield")?"SHIELD USED!":"SECOND LIFE!";return;}if(gameMode==="hardcore"){active=false;clearInput();showPauseButton(false);document.getElementById("title").textContent="GAME OVER";document.getElementById("mainMenu").classList.add("hidden");document.getElementById("endMenu").classList.add("hidden");document.getElementById("gameOverMenu").classList.remove("hidden");overlay.classList.remove("hidden");return;}if(chase){chase.active=false;chase.done=false;chase.started=false;lava.x=lava.start-lava.w;lava.moving=false;}if(boss){boss.fireballs=[];boss.beam=null;boss.special=null;boss.cooldown=1.2;}for(const plank of bridgePlanks)plank.triggerAt=null;p.w=23;p.h=54;p.portalStage=0;p.x=checkpoint;p.y=ground-p.h;p.vx=p.vy=0;p.grounded=true;p.grab=null;p.climb=null;p.wallDir=0;p.wallJumps=0;p.wallLock=0;p.wallGrace=0;status.textContent='JATUH! COBA LAGI';}
 function rectHit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function prismAttack(dt){
+if(now<boss.hitAt){boss.special=null;boss.beam=null;return false;}
+if(!boss.special){boss.cooldown-=dt;if(boss.cooldown>0)return false;const kind=["laser","wave","rain","charge"][(boss.attackIndex||0)%4];boss.attackIndex=(boss.attackIndex||0)+1;boss.special={kind,t:0,x:p.x+p.w/2,origin:boss.x};status.textContent=({laser:"DUCK! PRISM LASER",wave:"JUMP! RAINBOW WAVE",rain:"MOVE! CRYSTAL RAIN",charge:"JUMP! WORM CHARGE"})[kind];sound("attack");}
+const a=boss.special;a.t+=dt;const t=a.t-.7;let hit=false;
+if(t>=0){if(a.kind==="laser"){hit=t<.45&&! (keys.duck&&p.grounded)&&p.x<boss.x+boss.w&&p.x+p.w>boss.x-900&&p.y<ground-35&&p.y+p.h>ground-51;}
+if(a.kind==="wave"){const x=a.origin-t*350;hit=Math.abs(p.x+p.w/2-x)<24&&p.y+p.h>ground-35;}
+if(a.kind==="rain"){for(let i=-1;i<=1;i++){const x=a.x+i*65,y=ground-360+t*420;hit=hit||rectHit(p,{x:x-10,y,w:20,h:30});}}
+if(a.kind==="charge"){boss.x=Math.max(boss.home-330,a.origin-t*360);hit=p.x+p.w>boss.x&&p.x<boss.x+boss.w&&p.y+p.h>ground-25&&p.vy<=0;}}
+if(hit){boss.special=null;boss.cooldown=1.5;fail();return true;}
+if(a.t>(a.kind==="wave"?3.2:a.kind==="charge"?1.7:a.kind==="rain"?1.7:1.2)){boss.special=null;boss.cooldown=boss.prismHP===1?.45:boss.prismHP===2?.8:1.3;}return false;}
+function drawPrismAttack(){const a=boss.special;if(!a||boss.down||now<boss.hitAt)return;const t=a.t-.7;ctx.save();ctx.lineWidth=5;ctx.strokeStyle="#fff1a0";ctx.fillStyle="#ffdf65";if(t<0){ctx.globalAlpha=.55+.35*Math.sin(now*25);if(a.kind==="rain"){for(let i=-1;i<=1;i++)ctx.fillRect(a.x+i*65-12,ground-8,24,8);}else{ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(boss.x,ground-(a.kind==="laser"?43:12));ctx.lineTo(boss.x-650,ground-(a.kind==="laser"?43:12));ctx.stroke();}}else if(a.kind==="laser"){ctx.strokeStyle="#7dfaff";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(boss.x+18,ground-43);ctx.lineTo(boss.x-900,ground-43);ctx.stroke();}else if(a.kind==="wave"){for(let i=0;i<7;i++){ctx.strokeStyle=rainbowColors[i];ctx.beginPath();ctx.arc(a.origin-t*350,ground,8+i*4,Math.PI,2*Math.PI);ctx.stroke();}}else if(a.kind==="rain"){for(let i=-1;i<=1;i++){const x=a.x+i*65,y=ground-360+t*420;ctx.fillStyle="#79eaff";ctx.beginPath();ctx.moveTo(x,y+30);ctx.lineTo(x-10,y+8);ctx.lineTo(x,y);ctx.lineTo(x+10,y+8);ctx.closePath();ctx.fill();}}else{ctx.strokeStyle="#ffad55";for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(boss.x+boss.w+5,ground-8-i*8);ctx.lineTo(boss.x+boss.w+45,ground-8-i*8);ctx.stroke();}}ctx.restore();}
 function tick(dt){if(!godSeen&&p.x>boss.x-650){godSeen=true;godIntro=2.5;}if(godIntro>0){godIntro-=dt;return;}
 now+=dt;const hazardDt=dt*(hasPower("slow")&&now<until("slow")?.5:1);hazardTime+=hazardDt;for(const [i,id] of ['powerBtn','powerBtn2','powerBtn3','powerBtn4'].entries()){const k=activePowers()[i];if(k)document.getElementById(id).textContent=now<until(k)?names[k]+' '+Math.ceil(until(k)-now)+'s':now<ready(k)?Math.ceil(ready(k)-now)+'s':names[k].toUpperCase();}
 // Boss arena: a telegraphed electric beam at standing head height.
-if(rainbow&&!boss.down&&p.x>boss.home-650){const stunned=now<(boss.hitAt||0);if(!stunned){boss.x=boss.home+Math.sin(now*(1.2+(3-boss.prismHP)*.45))*85;boss.h=38;}if(stunned)boss.beam=null;}
+if(rainbow&&!boss.down&&p.x>boss.home-650&&!boss.special){const stunned=now<(boss.hitAt||0);if(!stunned){boss.x=boss.home+Math.sin(now*(1.2+(3-boss.prismHP)*.45))*85;boss.h=38;}if(stunned)boss.beam=null;}
 const inArena=p.x>boss.x-650&&p.x<boss.x+boss.w+50;
 document.getElementById('duck').style.display=inArena?'block':'none';
 if(!inArena)keys.duck=false;
@@ -165,7 +176,7 @@ if(inArena&&!won){
   boss.headTilt+=(0-boss.headTilt)*Math.min(1,dt*5);
   boss.beam=null;
   if(now>=boss.downUntil&&!boss.defeated){boss.down=false;boss.shots=0;boss.limit=7+Math.floor(Math.random()*4);boss.cooldown=1.2;}
- }else if(!rainbow||now>=(boss.hitAt||0)){
+ }else if(rainbow){if(prismAttack(hazardDt))return;}else if(!rainbow||now>=(boss.hitAt||0)){
   boss.cooldown-=hazardDt*(gameMode==="hardcore"?1.5:1);
   boss.mouth=Math.max(0,boss.mouth-dt);
   const aim=Math.atan2((ground-43)-(ground-boss.h*.6),(p.x+12)-(boss.x+boss.w*.13));
@@ -308,7 +319,7 @@ const bossTop=ground-(rainbow?38:boss.down?55:boss.h);
 if(p.x+p.w>boss.x&&p.x<boss.x+boss.w){
  if(boss.down){
   if(p.vy>=0&&p.y+p.h<=bossTop+Math.max(12,p.vy*dt+7)&&p.y+p.h>=bossTop){p.y=bossTop-p.h;p.vy=0;p.grounded=true;}
- }else if(rainbow&&p.vy>0&&p.y+p.h>=bossTop&&p.y+p.h<=bossTop+Math.max(12,p.vy*dt+7)){if(!boss.hitAt||now>boss.hitAt){boss.prismHP--;boss.hitAt=now+3;boss.beam=null;boss.cooldown=3;status.textContent="PRISM WORM HP "+boss.prismHP;if(boss.prismHP<=0){boss.down=true;boss.defeated=true;boss.downUntil=now+7;}}p.vy=-480;}else if(p.y+p.h>bossTop){p.x=Math.min(p.x,boss.x-p.w);}
+ }else if(rainbow&&p.vy>0&&p.y+p.h>=bossTop&&p.y+p.h<=bossTop+Math.max(12,p.vy*dt+7)){if(!boss.hitAt||now>boss.hitAt){boss.prismHP--;boss.hitAt=now+3;boss.special=null;boss.beam=null;boss.cooldown=3;status.textContent="PRISM WORM HP "+boss.prismHP;if(boss.prismHP<=0){boss.down=true;boss.defeated=true;boss.downUntil=now+7;}}p.vy=-480;}else if(p.y+p.h>bossTop){p.x=Math.min(p.x,boss.x-p.w);}
 }
 for(const h of hazards)if(!h.off&&!ghost()&&rectHit(p,h)){fail();return}
 for(const spike of spikes)if(!ghost()&&rectHit(p,spike)){fail();return}
@@ -378,7 +389,7 @@ if(hardcore){
  }
 }
 ctx.globalAlpha=1;
-if(rainbow){for(let i=0;i<7;i++){ctx.strokeStyle=rainbowColors[i];ctx.lineWidth=7;ctx.beginPath();ctx.arc(W*.65,H*.8,Math.max(20,H*.55-i*8),Math.PI,2*Math.PI);ctx.stroke();}ctx.fillStyle="#fff";ctx.font="bold 13px sans-serif";ctx.fillText("WORLD 2 • PRISM WORM V10",12,65);ctx.fillText(p.x<1500?"1. CRYSTAL CAVE":p.x<3000?"2. CLOUD KINGDOM":p.x<4300?"3. GRAVITY ZONE":p.x<5500?"4. RAINBOW STORM":p.x<lava.start?"5. PRISM WORM":"6. RAINBOW WATERFALL",12,85);}
+if(rainbow){for(let i=0;i<7;i++){ctx.strokeStyle=rainbowColors[i];ctx.lineWidth=7;ctx.beginPath();ctx.arc(W*.65,H*.8,Math.max(20,H*.55-i*8),Math.PI,2*Math.PI);ctx.stroke();}ctx.fillStyle="#fff";ctx.font="bold 13px sans-serif";ctx.fillText("WORLD 2 • PRISM WORM V11",12,65);ctx.fillText(p.x<1500?"1. CRYSTAL CAVE":p.x<3000?"2. CLOUD KINGDOM":p.x<4300?"3. GRAVITY ZONE":p.x<5500?"4. RAINBOW STORM":p.x<lava.start?"5. PRISM WORM":"6. RAINBOW WATERFALL",12,85);}
 ctx.save();ctx.translate(-camera,cameraY);
 if(rainbow&&p.x>=4300&&p.x<5500){ctx.save();try{ctx.fillStyle="#28243f";ctx.fillRect(camera,-H-cameraY,W,H+ground+cameraY);for(let n=0;n<16;n++){const xx=camera+((n*91-now*24)%(W+180)+W+180)%(W+180)-90;ctx.fillStyle=n%2?"#4b4565":"#38334f";ctx.beginPath();ctx.ellipse(xx,ground-H*.72+(n%3)*15,85,34,0,0,Math.PI*2);ctx.fill();}ctx.strokeStyle="rgba(201,216,255,0.4)";ctx.lineWidth=1.5;for(let n=0;n<75;n++){const xx=camera+(n*79+now*140)%W,yy=ground-((n*53-now*420)%H+H)%H;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx-13,yy+24);ctx.stroke();}}catch(err){console.error("Storm background",err);}finally{ctx.restore();}}
 if(rainbow&&p.x>=1500&&p.x<3000){ctx.fillStyle="#80c8f5";ctx.fillRect(camera,-H-cameraY,W,H+ground+cameraY);for(let i=0;i<9;i++){let x=1450+i*220,y=ground-190-(i%3)*65;ctx.fillStyle="#b9a6e8";ctx.beginPath();ctx.moveTo(x-65,y);ctx.lineTo(x+65,y);ctx.lineTo(x+15,y+90);ctx.lineTo(x-25,y+65);ctx.closePath();ctx.fill();ctx.fillStyle="#fff4fc";ctx.beginPath();ctx.ellipse(x,y,75,19,0,0,Math.PI*2);ctx.fill();if(i%2===0){ctx.fillStyle="#f8e5ff";for(let k=0;k<3;k++){let xx=x-35+k*30,hh=45+(k===1?35:0);ctx.fillRect(xx,y-hh,23,hh);ctx.fillStyle="#8b75d8";ctx.beginPath();ctx.moveTo(xx-4,y-hh);ctx.lineTo(xx+11,y-hh-24);ctx.lineTo(xx+27,y-hh);ctx.fill();ctx.fillStyle="#f8e5ff";}}}}
@@ -528,6 +539,7 @@ if(ducking){ctx.save();ctx.translate(x,p.y+p.h);ctx.scale(1,.45);ctx.translate(-
 drawStick(p,x,y,face);
 if(ducking)ctx.restore();
 ctx.restore(); // Raft visual offset
+if(rainbow)drawPrismAttack();
 ctx.restore(); // World camera
 }
 // Original procedural electronic soundtrack.
